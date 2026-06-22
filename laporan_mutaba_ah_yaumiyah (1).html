@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mutaba'ah Yaumiyah</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter & Arabic Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Amiri&display=swap" rel="stylesheet">
+    <!-- Chart.js for beautiful recap visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pksOrange: '#FF6B00',
+                        pksBlack: '#1A1A1A',
+                        islamicGreen: '#0F766E',
+                        islamicLight: '#F0FDF4',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        arabic: ['Amiri', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Custom scrollbar for clean visual experience */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="max-w-md mx-auto min-h-screen flex flex-col bg-slate-50 shadow-2xl relative pb-20">
+
+    <!-- App Header -->
+    <header class="bg-gradient-to-r from-islamicGreen via-emerald-800 to-emerald-950 text-white px-5 py-6 rounded-b-[2.5rem] shadow-lg sticky top-0 z-40">
+        <div class="flex justify-between items-center mb-4">
+            <div class="flex items-center space-x-3">
+                <div class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center border border-white/20 shadow-inner">
+                    <i class="fa-solid fa-mosque text-2xl text-orange-400"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight">Mutaba'ah Yaumiyah</h1>
+                    <p class="text-xs text-emerald-200">Evaluasi Amalan Sholih Harian</p>
+                </div>
+            </div>
+            <div class="bg-white/10 px-3 py-1.5 rounded-full border border-white/20 text-xs flex items-center space-x-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="user-display-id" class="font-mono text-emerald-100">User</span>
+            </div>
+        </div>
+        
+        <!-- Date display and quick toggle info -->
+        <div class="bg-white/5 backdrop-blur-sm rounded-2xl p-3 border border-white/10 flex justify-between items-center mt-2">
+            <div class="flex items-center space-x-2">
+                <i class="fa-regular fa-calendar text-orange-400"></i>
+                <input type="date" id="selected-date" class="bg-transparent text-white font-semibold text-sm focus:outline-none cursor-pointer" />
+            </div>
+            <button onclick="setCurrentDate()" class="text-xs bg-orange-500 hover:bg-orange-600 active:scale-95 transition-all text-white px-3 py-1.5 rounded-xl font-medium shadow-md">
+                Hari Ini
+            </button>
+        </div>
+    </header>
+
+    <!-- Custom Toast Notification System -->
+    <div id="toast" class="fixed top-5 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl z-50 flex items-center space-x-3 transition-all duration-300 opacity-0 pointer-events-none translate-y-[-20px]">
+        <span id="toast-icon" class="text-emerald-400"><i class="fa-solid fa-circle-check"></i></span>
+        <span id="toast-message" class="text-sm font-medium"></span>
+    </div>
+
+    <main class="flex-1 px-4 py-6 overflow-y-auto">
+        
+        <!-- ==================== TAB 1: FORM PENGISIAN ==================== -->
+        <section id="screen-form" class="space-y-5">
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+                <div class="flex items-center space-x-2 mb-4">
+                    <span class="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </span>
+                    <h2 class="text-md font-bold text-slate-800">Silakan Isi Amalan Harian Anda</h2>
+                </div>
+                
+                <form id="mutabah-form" class="space-y-5" onsubmit="event.preventDefault(); saveEntry();">
+                    
+                    <!-- Shalat Wajib Berjamaah -->
+                    <div class="bg-slate-50/50 p-4 rounded-2xl border border-slate-100 hover:border-emerald-100 transition-colors">
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">
+                            Shalat Wajib Berjamaah di Masjid <span class="text-orange-500 font-normal text-xs">(Angkanya saja, Maks 5)</span>
+                        </label>
+                        <div class="flex items-center space-x-3">
+                            <span class="text-xl text-emerald-600 w-8 text-center"><i class="fa-solid fa-hands-praying"></i></span>
+                            <input type="number" id="shalat_wajib" min="0" max="5" placeholder="0 - 5" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all text-center font-bold text-lg" required>
+                        </div>
+                    </div>
+
+                    <!-- Shalat Sunnah Rawatib -->
+                    <div class="bg-slate-50/50 p-4 rounded-2xl border border-slate-100 hover:border-emerald-100 transition-colors">
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">
+                            Shalat Sunnah Rawatib <span class="text-orange-500 font-normal text-xs">(Angkanya saja, Maks 6 kali)</span>
+                        </label>
+                        <div class="flex items-center space-x-3">
+                            <span class="text-xl text-emerald-600 w-8 text-center"><i class="fa-solid fa-moon"></i></span>
+                            <input type="number" id="shalat_rawatib" min="0" max="6" placeholder="Berapa Kali Dilakukan" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all text-center font-bold text-lg" required>
+                        </div>
+                    </div>
+
+                    <!-- Shalat Sunnah Dhuha -->
+                    <div class="bg-slate-50/50 p-4 rounded-2xl border border-slate-100 hover:border-emerald-100 transition-colors">
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">
+                            Shalat Sunnah Dhuha
+                        </label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button type="button" onclick="setToggle('dhuha', 'Ada')" id="btn-dhuha-ada" class="py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-circle-check"></i> <span>Ada</span>
+                            </button>
+                            <button type="button" onclick="setToggle('dhuha', 'Tidak Ada')" id="btn-dhuha-tidak" class="py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-circle-xmark"></i> <span>Tidak Ada</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="dhuha" value="Tidak Ada">
+                    </div>
+
+                    <!-- Shalat Tahajjud -->
+                    <div class="bg-slate-50/50 p-4 rounded-2xl border border-slate-100 hover:border-emerald-100 transition-colors">
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">
+                            Shalat Tahajjud
+                        </label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button type="button" onclick="setToggle('tahajjud', 'Ada')" id="btn-tahajjud-ada" class="py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-circle-check"></i> <span>Ada</span>
+                            </button>
+                            <button type="button" onclick="setToggle('tahajjud', 'Tidak Ada')" id="btn-tahajjud-tidak" class="py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-circle-xmark"></i> <span>Tidak Ada</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="tahajjud" value="Tidak Ada">
+                    </div>
+
+                    <!-- Membaca Al-Qur'an -->
+                    <div class="bg-slate-50/50 p-4 rounded-2xl border border-slate-100 hover:border-emerald-100 transition-colors">
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">
+                            Membaca Al-Qur'an <span class="text-orange-500 font-normal text-xs">(Tulis jumlah halaman saja)</span>
+                        </label>
+                        <div class="flex items-center space-x-3">
+                            <span class="text-xl text-emerald-600 w-8 text-center"><i class="fa-solid fa-book-open-reader"></i></span>
+                            <input type="number" id="baca_quran" min="0" placeholder="Jumlah Halaman" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all text-center font-bold text-lg" required>
+                        </div>
+                    </div>
+
+                    <!-- Menghafal Al-Qur'an -->
+                    <div class="bg-slate-50/50 p-4 rounded-2xl border border-slate-100 hover:border-emerald-100 transition-colors">
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">
+                            Menghafal Al-Qur'an <span class="text-orange-500 font-normal text-xs">(Tulis Nama Surah & Ayat)</span>
+                        </label>
+                        <div class="flex items-center space-x-3">
+                            <span class="text-xl text-emerald-600 w-8 text-center"><i class="fa-solid fa-bookmark"></i></span>
+                            <input type="text" id="hafal_quran" placeholder="Contoh: An-Naba' 1-10" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all text-sm font-medium">
+                        </div>
+                    </div>
+
+                    <!-- Puasa Sunnah -->
+                    <div class="bg-slate-50/50 p-4 rounded-2xl border border-slate-100 hover:border-emerald-100 transition-colors">
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">
+                            Puasa Sunnah
+                        </label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button type="button" onclick="setToggle('puasa', 'Ada')" id="btn-puasa-ada" class="py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-circle-check"></i> <span>Ada</span>
+                            </button>
+                            <button type="button" onclick="setToggle('puasa', 'Tidak Ada')" id="btn-puasa-tidak" class="py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-circle-xmark"></i> <span>Tidak Ada</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="puasa" value="Tidak Ada">
+                    </div>
+
+                    <!-- Infak / Sedekah Harian -->
+                    <div class="bg-slate-50/50 p-4 rounded-2xl border border-slate-100 hover:border-emerald-100 transition-colors">
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">
+                            Infak / Sedekah Harian
+                        </label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button type="button" onclick="setToggle('infak', 'Ada')" id="btn-infak-ada" class="py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-circle-check"></i> <span>Ada</span>
+                            </button>
+                            <button type="button" onclick="setToggle('infak', 'Tidak Ada')" id="btn-infak-tidak" class="py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-circle-xmark"></i> <span>Tidak Ada</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="infak" value="Tidak Ada">
+                    </div>
+
+                    <!-- Al-Ma'tsurat Pagi -->
+                    <div class="bg-slate-50/50 p-4 rounded-2xl border border-slate-100 hover:border-emerald-100 transition-colors">
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">
+                            Al-Ma'tsurat Pagi
+                        </label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button type="button" onclick="setToggle('matsurat_pagi', 'Ada')" id="btn-matsurat_pagi-ada" class="py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-circle-check"></i> <span>Ada</span>
+                            </button>
+                            <button type="button" onclick="setToggle('matsurat_pagi', 'Tidak Ada')" id="btn-matsurat_pagi-tidak" class="py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-circle-xmark"></i> <span>Tidak Ada</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="matsurat_pagi" value="Tidak Ada">
+                    </div>
+
+                    <!-- Al-Ma'tsurat Petang -->
+                    <div class="bg-slate-50/50 p-4 rounded-2xl border border-slate-100 hover:border-emerald-100 transition-colors">
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">
+                            Al-Ma'tsurat Petang
+                        </label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button type="button" onclick="setToggle('matsurat_petang', 'Ada')" id="btn-matsurat_petang-ada" class="py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-circle-check"></i> <span>Ada</span>
+                            </button>
+                            <button type="button" onclick="setToggle('matsurat_petang', 'Tidak Ada')" id="btn-matsurat_petang-tidak" class="py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-circle-xmark"></i> <span>Tidak Ada</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="matsurat_petang" value="Tidak Ada">
+                    </div>
+
+                    <!-- Media Sosial PKS -->
+                    <div class="bg-slate-50/50 p-4 rounded-2xl border border-slate-100 hover:border-emerald-100 transition-colors">
+                        <label class="block text-sm font-semibold text-slate-700 mb-2 flex items-center space-x-1.5">
+                            <span>Like, Share, & Comment Media Sosial PKS</span>
+                        </label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button type="button" onclick="setToggle('pks_sosmed', 'Ada')" id="btn-pks_sosmed-ada" class="py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-circle-check"></i> <span>Ada</span>
+                            </button>
+                            <button type="button" onclick="setToggle('pks_sosmed', 'Tidak Ada')" id="btn-pks_sosmed-tidak" class="py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-circle-xmark"></i> <span>Tidak Ada</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="pks_sosmed" value="Tidak Ada">
+                    </div>
+
+                    <!-- Form Action Buttons -->
+                    <div class="pt-4 flex flex-col space-y-3">
+                        <button type="submit" class="w-full bg-orange-500 hover:bg-orange-600 active:scale-[0.98] text-white py-4 rounded-2xl font-bold shadow-lg shadow-orange-500/20 flex items-center justify-center space-x-2 transition-all">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Simpan Amalan Hari Ini</span>
+                        </button>
+                        
+                        <button type="button" onclick="copyFormattedReport()" class="w-full bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white py-3.5 rounded-2xl font-bold shadow-lg flex items-center justify-center space-x-2 transition-all">
+                            <i class="fa-solid fa-copy"></i>
+                            <span>Salin Laporan (Format WhatsApp)</span>
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: REKAP PEKANAN (GRAPHICS) ==================== -->
+        <section id="screen-recap" class="space-y-6 hidden">
+            <!-- Summary Stats Card -->
+            <div class="bg-gradient-to-br from-emerald-800 to-teal-950 text-white p-5 rounded-3xl shadow-xl flex justify-between items-center">
+                <div>
+                    <h3 class="text-xs text-emerald-200 uppercase tracking-widest font-semibold">Total Tilawah Pekan Ini</h3>
+                    <p id="total-pages-week" class="text-4xl font-extrabold mt-1">0 <span class="text-sm font-normal text-emerald-300">Halaman</span></p>
+                </div>
+                <div class="bg-white/10 p-3.5 rounded-2xl border border-white/10">
+                    <i class="fa-solid fa-chart-line text-3xl text-orange-400"></i>
+                </div>
+            </div>
+
+            <!-- Charts Container -->
+            <div class="bg-white p-4 rounded-3xl shadow-sm border border-slate-100 space-y-6">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center space-x-1.5">
+                        <span class="w-2.5 h-2.5 bg-emerald-600 rounded-full"></span>
+                        <span>Grafik Tilawah Al-Qur'an (Halaman)</span>
+                    </h3>
+                    <div class="relative h-64 w-full">
+                        <canvas id="chartQuran"></canvas>
+                    </div>
+                </div>
+
+                <hr class="border-slate-100">
+
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center space-x-1.5">
+                        <span class="w-2.5 h-2.5 bg-orange-500 rounded-full"></span>
+                        <span>Keterisian Shalat Wajib & Rawatib</span>
+                    </h3>
+                    <div class="relative h-64 w-full">
+                        <canvas id="chartShalat"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weekly Compliance Progress -->
+            <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 space-y-4">
+                <h3 class="text-sm font-bold text-slate-800">Capaian Amalan "Ada/Ya" Pekan Ini</h3>
+                <div id="compliance-list" class="space-y-3">
+                    <!-- Dynamic rendering of progress bars -->
+                </div>
+            </div>
+
+            <!-- Export Weekly Summary -->
+            <div class="bg-emerald-50 border border-emerald-100 p-5 rounded-3xl space-y-3">
+                <div class="flex items-start space-x-3">
+                    <div class="p-2 bg-emerald-600 text-white rounded-xl mt-0.5">
+                        <i class="fa-solid fa-clipboard-list text-md"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-sm">Rekap Teks Mingguan</h4>
+                        <p class="text-xs text-slate-600 mt-0.5">Salin rangkuman performa sepekan untuk dibagikan di grup evaluasi.</p>
+                    </div>
+                </div>
+                <button onclick="copyWeeklyRecapText()" class="w-full bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white font-bold py-3 rounded-2xl text-sm shadow-md transition-all flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-copy"></i>
+                    <span>Salin Rekap Mingguan</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: RIWAYAT DATA ==================== -->
+        <section id="screen-history" class="space-y-4 hidden">
+            <div class="flex justify-between items-center mb-2">
+                <h2 class="text-md font-bold text-slate-800 flex items-center space-x-2">
+                    <span class="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg"><i class="fa-solid fa-history"></i></span>
+                    <span>Riwayat Pengisian</span>
+                </h2>
+                <button onclick="clearAllDataDemo()" class="text-xs font-bold text-rose-500 hover:text-rose-600 bg-rose-50 px-3 py-1.5 rounded-xl border border-rose-100 transition-colors">
+                    Hapus Semua
+                </button>
+            </div>
+
+            <div id="history-list" class="space-y-3">
+                <!-- Dynamic history entries will be listed here -->
+                <div class="text-center py-12 text-slate-400">
+                    <i class="fa-regular fa-folder-open text-4xl mb-3 block"></i>
+                    <p class="text-sm">Belum ada data riwayat tersimpan</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Android Style Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-1/2 transform -translate-x-1/2 w-full max-w-md bg-white border-t border-slate-100 px-6 py-2 flex justify-between items-center z-40 rounded-t-[1.8rem] shadow-[0_-5px_20px_rgba(0,0,0,0.04)]">
+        <button onclick="switchTab('form')" id="tab-form" class="flex flex-col items-center justify-center space-y-1 text-emerald-700 font-bold flex-1 py-1.5 transition-all">
+            <div class="w-10 h-7 rounded-full flex items-center justify-center transition-all bg-emerald-100">
+                <i class="fa-solid fa-square-plus"></i>
+            </div>
+            <span class="text-[10px] tracking-wide">Isi Amalan</span>
+        </button>
+
+        <button onclick="switchTab('recap')" id="tab-recap" class="flex flex-col items-center justify-center space-y-1 text-slate-400 font-medium flex-1 py-1.5 transition-all">
+            <div class="w-10 h-7 rounded-full flex items-center justify-center transition-all">
+                <i class="fa-solid fa-chart-simple"></i>
+            </div>
+            <span class="text-[10px] tracking-wide">Rekap Pekan</span>
+        </button>
+
+        <button onclick="switchTab('history')" id="tab-history" class="flex flex-col items-center justify-center space-y-1 text-slate-400 font-medium flex-1 py-1.5 transition-all">
+            <div class="w-10 h-7 rounded-full flex items-center justify-center transition-all">
+                <i class="fa-solid fa-calendar-days"></i>
+            </div>
+            <span class="text-[10px] tracking-wide">Riwayat</span>
+        </button>
+    </nav>
+
+    <!-- Invisible textarea for modern multi-environment copying compatibility -->
+    <textarea id="copy-helper-textarea" class="absolute -top-[9999px] left-0 opacity-0 pointer-events-none" readonly></textarea>
+
+    <!-- Module scripts to import Firebase securely -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, collection, query, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // APP Configuration
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'mutabah-pks-android-app';
+        let firebaseConfig = {};
+        try {
+            firebaseConfig = JSON.parse(__firebase_config);
+        } catch(e) {
+            // Default sandbox configuration or fallback placeholder credentials
+            firebaseConfig = {
+                apiKey: "dummy-api-key-for-preview-mode-only",
+                authDomain: "dummy.firebaseapp.com",
+                projectId: "dummy-project",
+                storageBucket: "dummy.appspot.com",
+                messagingSenderId: "123456",
+                appId: "1:123456:web:abcd"
+            };
+        }
+
+        // Initialize App & Services
+        let app, db, auth;
+        let activeUser = null;
+        let allEntries = []; // Local in-memory store synchronized with Firestore or localStorage
+
+        // Chart instances
+        let quranChartInstance = null;
+        let shalatChartInstance = null;
+
+        // Start initialization sequence
+        window.onload = async function() {
+            initApp();
+        };
+
+        async function initApp() {
+            // Setup local active date
+            setCurrentDate();
+            
+            // Try to load Firebase
+            try {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Authenticate (Rule 3 priority order)
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        activeUser = user;
+                        document.getElementById('user-display-id').textContent = 'ID: ' + user.uid.substring(0, 6);
+                        showToast("Terkoneksi online!", "success");
+                        // Fetch initially & sync
+                        syncDataWithFirestore();
+                    } else {
+                        fallbackToLocalStorage();
+                    }
+                });
+            } catch (err) {
+                console.warn("Firebase failed to initialize. Falling back seamlessly to local state storage:", err);
+                fallbackToLocalStorage();
+            }
+        }
+
+        // Offline storage fallback handler
+        function fallbackToLocalStorage() {
+            document.getElementById('user-display-id').textContent = 'Offline';
+            const saved = localStorage.getItem('mutabah_data');
+            if (saved) {
+                allEntries = JSON.parse(saved);
+            } else {
+                allEntries = getSampleSeedData();
+                localStorage.setItem('mutabah_data', JSON.stringify(allEntries));
+            }
+            refreshAllScreens();
+        }
+
+        // Populate sample data so the dashboard immediately looks awesome
+        function getSampleSeedData() {
+            const list = [];
+            const today = new Date();
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(today);
+                d.setDate(today.getDate() - i);
+                const dString = d.toISOString().split('T')[0];
+                list.push({
+                    id: dString,
+                    date: dString,
+                    shalat_wajib: Math.floor(Math.random() * 2) + 4, // 4-5 times
+                    shalat_rawatib: Math.floor(Math.random() * 4) + 1, // 1-4 kali dilakukan
+                    dhuha: Math.random() > 0.3 ? 'Ada' : 'Tidak Ada',
+                    tahajjud: Math.random() > 0.5 ? 'Ada' : 'Tidak Ada',
+                    baca_quran: Math.floor(Math.random() * 10) + 1, // 1-10 pages
+                    hafal_quran: Math.random() > 0.5 ? 'An-Naba 1-10' : '-',
+                    puasa: 'Tidak Ada',
+                    infak: Math.random() > 0.2 ? 'Ada' : 'Tidak Ada',
+                    matsurat_pagi: Math.random() > 0.4 ? 'Ada' : 'Tidak Ada',
+                    matsurat_petang: Math.random() > 0.4 ? 'Ada' : 'Tidak Ada',
+                    pks_sosmed: Math.random() > 0.3 ? 'Ada' : 'Tidak Ada'
+                });
+            }
+            return list;
+        }
+
+        // Helper to setup current date input
+        window.setCurrentDate = function() {
+            const today = new Date().toISOString().split('T')[0];
+            const dateInput = document.getElementById('selected-date');
+            dateInput.value = today;
+            loadEntryForDate(today);
+        };
+
+        // Listen for date change manually
+        document.getElementById('selected-date').addEventListener('change', (e) => {
+            loadEntryForDate(e.target.value);
+        });
+
+        // Load specific date values into input fields
+        function loadEntryForDate(dateStr) {
+            const entry = allEntries.find(e => e.date === dateStr);
+            if (entry) {
+                document.getElementById('shalat_wajib').value = entry.shalat_wajib ?? 0;
+                document.getElementById('shalat_rawatib').value = entry.shalat_rawatib ?? 0;
+                setToggle('dhuha', entry.dhuha || 'Tidak Ada');
+                setToggle('tahajjud', entry.tahajjud || 'Tidak Ada');
+                document.getElementById('baca_quran').value = entry.baca_quran ?? 0;
+                document.getElementById('hafal_quran').value = entry.hafal_quran || '';
+                setToggle('puasa', entry.puasa || 'Tidak Ada');
+                setToggle('infak', entry.infak || 'Tidak Ada');
+                setToggle('matsurat_pagi', entry.matsurat_pagi || 'Tidak Ada');
+                setToggle('matsurat_petang', entry.matsurat_petang || 'Tidak Ada');
+                setToggle('pks_sosmed', entry.pks_sosmed || 'Tidak Ada');
+            } else {
+                // Clear form defaults
+                document.getElementById('shalat_wajib').value = '';
+                document.getElementById('shalat_rawatib').value = '';
+                setToggle('dhuha', 'Tidak Ada');
+                setToggle('tahajjud', 'Tidak Ada');
+                document.getElementById('baca_quran').value = '';
+                document.getElementById('hafal_quran').value = '';
+                setToggle('puasa', 'Tidak Ada');
+                setToggle('infak', 'Tidak Ada');
+                setToggle('matsurat_pagi', 'Tidak Ada');
+                setToggle('matsurat_petang', 'Tidak Ada');
+                setToggle('pks_sosmed', 'Tidak Ada');
+            }
+        }
+
+        // Visual toggle dynamic classes
+        window.setToggle = function(fieldId, value) {
+            const inputEl = document.getElementById(fieldId);
+            inputEl.value = value;
+
+            const btnAda = document.getElementById(`btn-${fieldId}-ada`);
+            const btnTidak = document.getElementById(`btn-${fieldId}-tidak`);
+
+            if (value === 'Ada') {
+                btnAda.className = "py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2 bg-emerald-600 border-emerald-600 text-white shadow-md shadow-emerald-600/10";
+                btnTidak.className = "py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2 bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100";
+            } else {
+                btnAda.className = "py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2 bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100";
+                btnTidak.className = "py-2.5 rounded-xl border font-semibold text-sm transition-all focus:outline-none flex items-center justify-center space-x-2 bg-rose-500 border-rose-500 text-white shadow-md shadow-rose-500/10";
+            }
+        };
+
+        // Save daily entry to memory & Firestore/localStorage
+        window.saveEntry = async function() {
+            const dateStr = document.getElementById('selected-date').value;
+            const dataObj = {
+                date: dateStr,
+                shalat_wajib: parseInt(document.getElementById('shalat_wajib').value) || 0,
+                shalat_rawatib: parseInt(document.getElementById('shalat_rawatib').value) || 0,
+                dhuha: document.getElementById('dhuha').value,
+                tahajjud: document.getElementById('tahajjud').value,
+                baca_quran: parseInt(document.getElementById('baca_quran').value) || 0,
+                hafal_quran: document.getElementById('hafal_quran').value || '-',
+                puasa: document.getElementById('puasa').value,
+                infak: document.getElementById('infak').value,
+                matsurat_pagi: document.getElementById('matsurat_pagi').value,
+                matsurat_petang: document.getElementById('matsurat_petang').value,
+                pks_sosmed: document.getElementById('pks_sosmed').value,
+            };
+
+            if (activeUser) {
+                // RULE 1 Compliance
+                const docPath = `artifacts/${appId}/users/${activeUser.uid}/mutabah/${dateStr}`;
+                try {
+                    await setDoc(doc(db, docPath), dataObj);
+                    showToast("Berhasil menyimpan amalan!", "success");
+                } catch (e) {
+                    console.error("Firestore save error:", e);
+                    showToast("Gagal simpan online. Menyimpan secara offline.", "warning");
+                    saveToLocalFallback(dateStr, dataObj);
+                }
+            } else {
+                saveToLocalFallback(dateStr, dataObj);
+            }
+        };
+
+        function saveToLocalFallback(dateStr, dataObj) {
+            const existingIdx = allEntries.findIndex(e => e.date === dateStr);
+            if (existingIdx > -1) {
+                allEntries[existingIdx] = { id: dateStr, ...dataObj };
+            } else {
+                allEntries.push({ id: dateStr, ...dataObj });
+            }
+            allEntries.sort((a, b) => new Date(b.date) - new Date(a.date));
+            localStorage.setItem('mutabah_data', JSON.stringify(allEntries));
+            showToast("Berhasil disimpan offline!", "success");
+            refreshAllScreens();
+        }
+
+        // Delete item from history
+        window.deleteEntry = async function(dateStr) {
+            if (activeUser) {
+                const docPath = `artifacts/${appId}/users/${activeUser.uid}/mutabah/${dateStr}`;
+                try {
+                    await deleteDoc(doc(db, docPath));
+                    showToast("Amalan berhasil dihapus", "success");
+                } catch(e) {
+                    console.error(e);
+                    deleteFromLocalFallback(dateStr);
+                }
+            } else {
+                deleteFromLocalFallback(dateStr);
+            }
+        };
+
+        function deleteFromLocalFallback(dateStr) {
+            allEntries = allEntries.filter(e => e.date !== dateStr);
+            localStorage.setItem('mutabah_data', JSON.stringify(allEntries));
+            showToast("Amalan offline dihapus", "success");
+            refreshAllScreens();
+        }
+
+        // Clear all local database records
+        window.clearAllDataDemo = function() {
+            if (confirm("Apakah Anda yakin ingin menghapus semua riwayat mutaba'ah lokal ini?")) {
+                allEntries = [];
+                localStorage.removeItem('mutabah_data');
+                showToast("Semua data riwayat berhasil dibersihkan", "success");
+                refreshAllScreens();
+                loadEntryForDate(document.getElementById('selected-date').value);
+            }
+        };
+
+        // Redraw interface states and visual dashboard charts
+        function refreshAllScreens() {
+            renderHistory();
+            renderRecapGraphs();
+        }
+
+        // Render historical entries listing
+        function renderHistory() {
+            const container = document.getElementById('history-list');
+            if (allEntries.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <i class="fa-regular fa-folder-open text-4xl mb-3 block"></i>
+                        <p class="text-sm">Belum ada data riwayat tersimpan</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            allEntries.forEach(entry => {
+                const formattedDate = formatDateIndo(entry.date);
+                html += `
+                    <div class="bg-white p-4 rounded-3xl shadow-sm border border-slate-100 space-y-3 relative hover:border-emerald-200 transition-colors">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-400 font-mono">${formattedDate}</span>
+                            <div class="flex items-center space-x-2">
+                                <button onclick="selectDateAndEdit('${entry.date}')" class="text-xs text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-xl font-semibold hover:bg-emerald-100 transition-colors">
+                                    <i class="fa-solid fa-edit"></i> Edit
+                                </button>
+                                <button onclick="deleteEntry('${entry.date}')" class="text-xs text-rose-600 bg-rose-50 px-2.5 py-1.5 rounded-xl hover:bg-rose-100 transition-colors">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="bg-slate-50 p-2 rounded-xl">
+                                <span class="text-[10px] text-slate-500 block">🕌 Shalat</span>
+                                <span class="text-sm font-bold text-emerald-700">${entry.shalat_wajib}/5</span>
+                            </div>
+                            <div class="bg-slate-50 p-2 rounded-xl">
+                                <span class="text-[10px] text-slate-500 block">📖 Tilawah</span>
+                                <span class="text-sm font-bold text-orange-600">${entry.baca_quran} hlm</span>
+                            </div>
+                            <div class="bg-slate-50 p-2 rounded-xl">
+                                <span class="text-[10px] text-slate-500 block">✨ PKS Sosmed</span>
+                                <span class="text-xs font-bold ${entry.pks_sosmed === 'Ada' ? 'text-emerald-600' : 'text-slate-400'}">${entry.pks_sosmed}</span>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50/50 p-2.5 rounded-xl text-xs space-y-1">
+                            <div class="flex justify-between text-slate-600">
+                                <span>Tahajjud & Dhuha:</span>
+                                <span class="font-bold text-slate-800">${entry.tahajjud === 'Ada' ? '✅' : '❌'} / ${entry.dhuha === 'Ada' ? '✅' : '❌'}</span>
+                            </div>
+                            <div class="flex justify-between text-slate-600">
+                                <span>Hafalan Baru:</span>
+                                <span class="font-semibold text-emerald-700 max-w-[120px] truncate text-right">${entry.hafal_quran || '-'}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // Helper: Select history card to edit on main screen
+        window.selectDateAndEdit = function(dateStr) {
+            document.getElementById('selected-date').value = dateStr;
+            loadEntryForDate(dateStr);
+            switchTab('form');
+            showToast("Silahkan edit amalan tanggal " + formatDateIndo(dateStr), "success");
+        };
+
+        // Render Dashboard Graphs using Chart.js
+        function renderRecapGraphs() {
+            // Get last 7 entries for graphic illustration
+            const latestEntries = [...allEntries].slice(0, 7).reverse();
+            
+            // Total Pages
+            const totalPages = latestEntries.reduce((acc, entry) => acc + (parseInt(entry.baca_quran) || 0), 0);
+            document.getElementById('total-pages-week').innerHTML = `${totalPages} <span class="text-sm font-normal text-emerald-300">Halaman</span>`;
+
+            // Prepare Chart Data
+            const labels = latestEntries.map(e => {
+                const parts = e.date.split('-');
+                return `${parts[2]}/${parts[1]}`;
+            });
+            const quranData = latestEntries.map(e => e.baca_quran || 0);
+            const shalatWajibData = latestEntries.map(e => e.shalat_wajib || 0);
+            const shalatRawatibData = latestEntries.map(e => e.shalat_rawatib || 0);
+
+            // 1. Quran Tilawah Chart
+            const ctxQuran = document.getElementById('chartQuran').getContext('2d');
+            if (quranChartInstance) quranChartInstance.destroy();
+            quranChartInstance = new Chart(ctxQuran, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Halaman Qur\'an',
+                        data: quranData,
+                        borderColor: '#0F766E',
+                        backgroundColor: 'rgba(15, 118, 110, 0.15)',
+                        fill: true,
+                        tension: 0.3,
+                        borderWidth: 3,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#FF6B00'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // 2. Shalat Comparison Chart
+            const ctxShalat = document.getElementById('chartShalat').getContext('2d');
+            if (shalatChartInstance) shalatChartInstance.destroy();
+            shalatChartInstance = new Chart(ctxShalat, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Wajib Jamaah (Maks 5)',
+                            data: shalatWajibData,
+                            backgroundColor: '#FF6B00',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Rawatib (Maks 6 Kali)',
+                            data: shalatRawatibData,
+                            backgroundColor: '#0F766E',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // 3. Compliance Stats list
+            const complianceList = document.getElementById('compliance-list');
+            if (latestEntries.length === 0) {
+                complianceList.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">Belum ada cukup data riwayat.</p>`;
+                return;
+            }
+
+            const items = [
+                { name: 'Shalat Dhuha', key: 'dhuha', icon: '☀️' },
+                { name: 'Tahajjud', key: 'tahajjud', icon: '🌌' },
+                { name: 'Sedekah / Infak', key: 'infak', icon: '🪙' },
+                { name: 'Puasa Sunnah', key: 'puasa', icon: '🍽️' },
+                { name: 'Al-Ma\'tsurat Pagi', key: 'matsurat_pagi', icon: '🌄' },
+                { name: 'Al-Ma\'tsurat Petang', key: 'matsurat_petang', icon: '🌇' },
+                { name: 'PKS Sosmed Interaction', key: 'pks_sosmed', icon: '🧡' }
+            ];
+
+            let complHtml = '';
+            items.forEach(item => {
+                const counts = latestEntries.filter(e => e[item.key] === 'Ada').length;
+                const percent = Math.round((counts / latestEntries.length) * 100);
+                
+                complHtml += `
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs font-semibold text-slate-700">
+                            <span>${item.icon} ${item.name}</span>
+                            <span>${counts}/${latestEntries.length} Hari (${percent}%)</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                            <div class="h-full bg-emerald-600 rounded-full transition-all duration-500" style="width: ${percent}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+            complianceList.innerHTML = complHtml;
+        }
+
+        // Switch custom interface tabs
+        window.switchTab = function(tabName) {
+            const tabs = ['form', 'recap', 'history'];
+            tabs.forEach(t => {
+                document.getElementById(`screen-${t}`).classList.add('hidden');
+                document.getElementById(`tab-${t}`).classList.remove('text-emerald-700', 'font-bold');
+                document.getElementById(`tab-${t}`).classList.add('text-slate-400', 'font-medium');
+                document.getElementById(`tab-${t}`).querySelector('div').classList.remove('bg-emerald-100');
+            });
+
+            document.getElementById(`screen-${tabName}`).classList.remove('hidden');
+            document.getElementById(`tab-${tabName}`).classList.add('text-emerald-700', 'font-bold');
+            document.getElementById(`tab-${tabName}`).classList.remove('text-slate-400');
+            document.getElementById(`tab-${tabName}`).querySelector('div').classList.add('bg-emerald-100');
+
+            if (tabName === 'recap') {
+                setTimeout(renderRecapGraphs, 100);
+            }
+        };
+
+        // Format dates into traditional Indonesian standard
+        function formatDateIndo(dateStr) {
+            const days = ["Ahad", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+            const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return dateStr;
+            return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+        }
+
+        // Toast Messages Trigger helper
+        window.showToast = function(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const msg = document.getElementById('toast-message');
+
+            msg.textContent = message;
+            if (type === 'success') {
+                icon.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>`;
+            } else if (type === 'warning') {
+                icon.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-yellow-400 text-lg"></i>`;
+            }
+
+            toast.className = "fixed top-5 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl z-50 flex items-center space-x-3 transition-all duration-300 opacity-100 translate-y-0";
+            
+            setTimeout(() => {
+                toast.className = "fixed top-5 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl z-50 flex items-center space-x-3 transition-all duration-300 opacity-0 pointer-events-none translate-y-[-20px]";
+            }, 3000);
+        };
+
+        // Format daily report exact layout match for easy WhatsApp sharing
+        window.copyFormattedReport = function() {
+            const dateStr = document.getElementById('selected-date').value;
+            const entry = allEntries.find(e => e.date === dateStr);
+            
+            const shalatWajib = document.getElementById('shalat_wajib').value || "0";
+            const shalatRawatib = document.getElementById('shalat_rawatib').value || "0";
+            const dhuha = document.getElementById('dhuha').value || "Tidak Ada";
+            const tahajjud = document.getElementById('tahajjud').value || "Tidak Ada";
+            const bacaQuran = document.getElementById('baca_quran').value || "0";
+            const hafalQuran = document.getElementById('hafal_quran').value || "-";
+            const puasa = document.getElementById('puasa').value || "Tidak Ada";
+            const infak = document.getElementById('infak').value || "Tidak Ada";
+            const matsuratPagi = document.getElementById('matsurat_pagi').value || "Tidak Ada";
+            const matsuratPetang = document.getElementById('matsurat_petang').value || "Tidak Ada";
+            const pksSosmed = document.getElementById('pks_sosmed').value || "Tidak Ada";
+
+            const report = `📊 LAPORAN MUTABA'AH YAUMIYAH
+Tanggal: ${formatDateIndo(dateStr)}
+
+Shalat Wajib Berjamaah di Masjid 
+👉 ${shalatWajib}
+
+Shalat Sunnah Rawatib 
+👉 ${shalatRawatib} Kali
+
+Shalat Sunnah Dhuha
+👉 ${dhuha}
+
+Shalat Tahajjud
+👉 ${tahajjud}
+
+Membaca Al-Qur'an
+👉 ${bacaQuran} Halaman
+
+Menghafal Al-Qur'an
+👉 ${hafalQuran}
+
+Puasa Sunnah
+👉 ${puasa}
+
+Infak / Sedekah Harian
+👉 ${infak}
+
+Al-Ma'tsurat Pagi
+👉 ${matsuratPagi}
+
+Al-Ma'tsurat Petang
+👉 ${matsuratPetang}
+
+Like, Share, & Comment Media Sosial PKS
+👉 ${pksSosmed}`;
+
+            performCopy(report);
+        };
+
+        // Format weekly recap summary for sharing
+        window.copyWeeklyRecapText = function() {
+            if (allEntries.length === 0) {
+                showToast("Belum ada data riwayat untuk dirangkum", "warning");
+                return;
+            }
+
+            const latestEntries = [...allEntries].slice(0, 7);
+            const totalTilawah = latestEntries.reduce((acc, entry) => acc + (parseInt(entry.baca_quran) || 0), 0);
+            const totalWajib = latestEntries.reduce((acc, entry) => acc + (parseInt(entry.shalat_wajib) || 0), 0);
+            const totalRawatib = latestEntries.reduce((acc, entry) => acc + (parseInt(entry.shalat_rawatib) || 0), 0);
+
+            let message = `📊 REKAP MUTABA'AH MINGGUAN\nSepekan terakhir (${latestEntries.length} hari evaluasi)\n\n`;
+            message += `📖 Total Tilawah Qur'an: ${totalTilawah} Halaman\n`;
+            message += `🕌 Total Shalat Wajib Berjamaah: ${totalWajib} waktu\n`;
+            message += `🌙 Total Shalat Rawatib: ${totalRawatib} Kali dilakukan\n\n`;
+            message += `Rincian Pencapaian Amalan Mandiri:\n`;
+            
+            const keys = [
+                { name: 'Tahajjud', key: 'tahajjud' },
+                { name: 'Dhuha', key: 'dhuha' },
+                { name: 'Sedekah', key: 'infak' },
+                { name: 'Matsurat Pagi', key: 'matsurat_pagi' },
+                { name: 'Matsurat Petang', key: 'matsurat_petang' },
+                { name: 'PKS Sosmed Support', key: 'pks_sosmed' }
+            ];
+
+            keys.forEach(k => {
+                const count = latestEntries.filter(e => e[k.key] === 'Ada').length;
+                message += `👉 ${k.name}: ${count}/${latestEntries.length} hari aktif\n`;
+            });
+
+            message += `\nDiperbarui melalui Aplikasi Mutaba'ah Yaumiyah`;
+
+            performCopy(message);
+        };
+
+        // Robust cross-platform copy execution inside iframes
+        function performCopy(textToCopy) {
+            const helper = document.getElementById('copy-helper-textarea');
+            helper.value = textToCopy;
+            helper.select();
+            helper.setSelectionRange(0, 99999); // Mobile compatibility constraint
+
+            try {
+                const success = document.execCommand('copy');
+                if (success) {
+                    showToast("Laporan berhasil disalin ke Clipboard!", "success");
+                } else {
+                    showToast("Gagal menyalin otomatis", "warning");
+                }
+            } catch (err) {
+                console.error("Copy operation error:", err);
+                showToast("Sistem memblokir salin otomatis.", "warning");
+            }
+        }
+    </script>
+</body>
+</html>
